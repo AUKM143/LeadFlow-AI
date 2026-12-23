@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Lead Not Found — {{ app_name }} Demo{% endblock %}
+
+{% block content %}
+<div class="notice-banner notice-warning" role="alert">
+  <strong>Demo mode &mdash; no authentication; do not expose publicly.</strong>
+</div>
+
+<section class="card empty-state">
+  <h1>Lead not found</h1>
+  <p>We could not find a demo lead with ID <code>#{{ lead_id }}</code>.</p>
+  <a href="/dashboard" class="btn btn-primary">Return to dashboard</a>
+</section>
+{% endblock %}

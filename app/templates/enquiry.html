@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Service Enquiry — {{ business_name }} | {{ app_name }} Demo{% endblock %}
+
+{% block content %}
+<div class="notice-banner notice-info" role="note">
+  <strong>Demo notice:</strong> {{ business_name }} is a fictional HVAC business created for this local demonstration.
+  Do not submit real service requests, emergencies, payment details, Social Security numbers, or other sensitive information.
+</div>
+
+<div class="enquiry-layout">
+  <section class="card enquiry-card" aria-labelledby="enquiry-heading">
+    <div class="card-header">
+      <p class="eyebrow">{{ business_name }} &middot; Fictional Demo Business</p>
+      <h1 id="enquiry-heading">How can we help with your HVAC needs?</h1>
+      <p class="lead-copy">
+        Share a few details about your heating or cooling enquiry. In this local demo, submissions are saved to the database
+        and logged as a simulated business notification{% if notification_mode == "smtp" %} or emailed via configured SMTP{% endif %}.
+      </p>
+    </div>
+
+    <div id="form-success" class="alert alert-success" role="status" aria-live="polite" hidden>
+      <div class="alert-title">Enquiry saved (Lead #<span id="success-lead-id"></span>)</div>
+      <p id="success-summary"></p>
+      <dl class="outcome-list">
+        <div>
+          <dt>Lead record</dt>
+          <dd id="outcome-lead-saved">Saved to database</dd>
+        </div>
+        <div>
+          <dt>Business notification</dt>
+          <dd id="outcome-business-status"></dd>
+        </div>
+        <div>
+          <dt>Customer acknowledgement</dt>
+          <dd id="outcome-customer-status"></dd>
+        </div>
+      </dl>
+      <div class="success-actions">
+        <a id="success-detail-link" href="/dashboard" class="btn btn-primary">View in dashboard</a>
+        <button id="submit-another-btn" type="button" class="btn btn-secondary">Submit another demo enquiry</button>
+      </div>
+    </div>
+
+    <div id="form-error-summary" class="alert alert-error" role="alert" aria-live="assertive" hidden>
+      <div class="alert-title" id="form-error-title">Please review your enquiry</div>
+      <p id="form-error-message"></p>
+    </div>
+
+    <form id="enquiry-form" action="/api/leads" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="full_name">Full name <span class="required-mark" aria-hidden="true">*</span></label>
+          <input
+            id="full_name"
+            name="full_name"
+            type="text"
+            autocomplete="name"
+            maxlength="120"
+            required
+            placeholder="Jordan Ellis"
+            aria-describedby="error-full_name"
+          >
+          <p class="field-error" id="error-full_name" role="alert"></p>
+        </div>
+
+        <div class="form-field">
+          <label for="email">Email address <span class="required-mark" aria-hidden="true">*</span></label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+            placeholder="jordan.ellis@example.com"
+            aria-describedby="error-email"
+          >
+          <p class="field-error" id="error-email" role="alert"></p>
+        </div>
+
+        <div class="form-field">
+          <label for="phone">Phone number <span class="optional-label">(optional)</span></label>
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            autocomplete="tel"
+            maxlength="30"
+            placeholder="(206) 555-0148"
+            aria-describedby="error-phone"
+          >
+          <p class="field-error" id="error-phone" role="alert"></p>
+        </div>
+
+        <div class="form-field">
+          <label for="zip_code">US ZIP code <span class="required-mark" aria-hidden="true">*</span></label>
+          <input
+            id="zip_code"
+            name="zip_code"
+            type="text"
+            inputmode="numeric"
+            autocomplete="postal-code"
+            maxlength="10"
+            required
+            placeholder="98101"
+            aria-describedby="zip-help error-zip_code"
+          >
+          <p class="field-help" id="zip-help">5-digit or ZIP+4 format (e.g., 98101 or 98101-1234).</p>
+          <p class="field-error" id="error-zip_code" role="alert"></p>
+        </div>
+
+        <div class="form-field form-field-full">
+          <label for="service_type">Service type <span class="required-mark" aria-hidden="true">*</span></label>
+          <select id="service_type" name="service_type" required aria-describedby="error-service_type">
+            <option value="">Select a service…</option>
+            {% for service in all_service_types %}
+              <option value="{{ service }}">{{ service }}</option>
+            {% endfor %}
+          </select>
+          <p class="field-error" id="error-service_type" role="alert"></p>
+        </div>
+
+        <div class="form-field form-field-full">
+          <div class="label-row">
+            <label for="message">Message <span class="required-mark" aria-hidden="true">*</span></label>
+            <span class="char-counter" id="message-counter" aria-live="polite">0 / 2,000</span>
+          </div>
+          <textarea
+            id="message"
+            name="message"
+            rows="5"
+            maxlength="2000"
+            required
+            placeholder="Briefly describe your heating or cooling issue or project. Avoid sharing sensitive personal data."
+            aria-describedby="message-help error-message"
+          ></textarea>
+          <p class="field-help" id="message-help">Minimum 10 characters, maximum 2,000 characters.</p>
+          <p class="field-error" id="error-message" role="alert"></p>
+        </div>
+
+        <div class="form-field form-field-full">
+          <label class="checkbox-label" for="consent_to_acknowledgement">
+            <input
+              id="consent_to_acknowledgement"
+              name="consent_to_acknowledgement"
+              type="checkbox"
+              value="true"
+            >
+            <span>
+              Yes, send me an acknowledgement email confirming receipt of this enquiry
+              (required before any customer acknowledgement email is sent; sent only when SMTP is configured).
+            </span>
+          </label>
+          <p class="field-error" id="error-consent_to_acknowledgement" role="alert"></p>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button id="submit-btn" type="submit" class="btn btn-primary">
+          <span class="btn-label">Submit demo enquiry</span>
+        </button>
+        <p class="form-footnote">
+          This demo does not schedule appointments, provide estimates, or dispatch emergency technicians.
+        </p>
+      </div>
+    </form>
+  </section>
+
+  <aside class="side-panel" aria-label="How this demo works">
+    <div class="card info-card">
+      <h2>What happens when you submit</h2>
+      <ol class="step-list">
+        <li>Your enquiry is validated on the server and trimmed/normalized.</li>
+        <li>A lead record and <code>lead_created</code> activity event are saved in the database.</li>
+        <li>A simulated business notification is logged in local console mode (or sent via SMTP if configured).</li>
+        <li>A customer acknowledgement email is sent only when SMTP is configured and the consent box is checked.</li>
+      </ol>
+    </div>
+
+    <div class="card info-card">
+      <h2>Demo boundaries</h2>
+      <ul class="bullet-list">
+        <li>No authentication on the dashboard</li>
+        <li>No LLM, SMS, payments, or external CRM calls</li>
+        <li>No real technician dispatch or emergency triage</li>
+      </ul>
+      <a href="/dashboard" class="text-link">Open business dashboard &rarr;</a>
+    </div>
+  </aside>
+</div>
+{% endblock %}

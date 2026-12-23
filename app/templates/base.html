@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }} — {{ business_name }} (Demo){% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <a href="/" class="brand-link" aria-label="LeadFlow AI home">
+          <span class="brand-mark" aria-hidden="true">LF</span>
+          <span class="brand-text">
+            <span class="brand-name">{{ app_name }}</span>
+            <span class="brand-sub">{{ business_name }} <span class="demo-chip">Demo Data</span></span>
+          </span>
+        </a>
+      </div>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/" class="nav-link{% if active_nav == 'enquiry' %} is-active{% endif %}">Enquiry Form</a>
+        <a href="/dashboard" class="nav-link{% if active_nav == 'dashboard' %} is-active{% endif %}">Dashboard</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>{{ app_name }}</strong> local demonstration for
+        <strong>{{ business_name }}</strong> (fictional business). Do not use real customer data.
+      </p>
+      <p class="footer-meta">
+        Notifications:
+        {% if notification_mode == "smtp" %}
+          <span class="mode-tag mode-smtp">SMTP configured</span>
+        {% else %}
+          <span class="mode-tag mode-console">Simulated console mode</span>
+        {% endif %}
+        &middot;
+        <a href="/docs">API Docs</a>
+        &middot;
+        <a href="/health">Health</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="/static/js/app.js" defer></script>
+</body>
+</html>

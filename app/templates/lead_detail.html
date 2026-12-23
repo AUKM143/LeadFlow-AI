@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Lead #{{ lead.id }} — {{ business_name }} | {{ app_name }} Demo{% endblock %}
+
+{% block content %}
+<div class="notice-banner notice-warning" role="alert">
+  <strong>Demo mode &mdash; no authentication; do not expose publicly.</strong>
+  Viewing fictional demo lead data for <strong>{{ business_name }}</strong>.
+</div>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/dashboard">&larr; Back to dashboard</a>
+</nav>
+
+<section class="page-header">
+  <div>
+    <p class="eyebrow">Lead #{{ lead.id }} &middot; Received {{ lead.created_at | utc_dt }}</p>
+    <h1>{{ lead.full_name }}</h1>
+  </div>
+  <div class="page-header-actions">
+    <span id="current-status-badge" class="status-badge status-badge-lg status-{{ lead.status }}">
+      {{ status_labels.get(lead.status, lead.status) }}
+    </span>
+  </div>
+</section>
+
+<div class="detail-layout">
+  <div class="detail-main">
+    <section class="card" aria-labelledby="customer-details-heading">
+      <h2 id="customer-details-heading">Customer &amp; request details</h2>
+      <dl class="detail-grid">
+        <div>
+          <dt>Full name</dt>
+          <dd>{{ lead.full_name }}</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd><span class="break-word">{{ lead.email }}</span></dd>
+        </div>
+        <div>
+          <dt>Phone</dt>
+          <dd>{{ lead.phone if lead.phone else "Not provided" }}</dd>
+        </div>
+        <div>
+          <dt>ZIP code</dt>
+          <dd><span class="mono">{{ lead.zip_code }}</span></dd>
+        </div>
+        <div>
+          <dt>Service type</dt>
+          <dd>{{ lead.service_type }}</dd>
+        </div>
+        <div>
+          <dt>Acknowledgement consent</dt>
+          <dd>{{ "Yes (opted in)" if lead.consent_to_acknowledgement else "No (not opted in)" }}</dd>
+        </div>
+        <div>
+          <dt>Received (UTC)</dt>
+          <dd>{{ lead.created_at | utc_dt }}</dd>
+        </div>
+        <div>
+          <dt>Last updated (UTC)</dt>
+          <dd id="lead-updated-at">{{ lead.updated_at | utc_dt }}</dd>
+        </div>
+      </dl>
+
+      <div class="message-box">
+        <h3>Customer message</h3>
+        <p class="message-text">{{ lead.message }}</p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="timeline-heading">
+      <h2 id="timeline-heading">Activity history</h2>
+      <ol id="activity-timeline" class="timeline">
+        {% for activity in lead.activities %}
+        <li class="timeline-item">
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="timeline-content">
+            <div class="timeline-head">
+              <span class="timeline-type">
+                {% if activity.event_type == "lead_created" %}
+                  Lead created
+                {% elif activity.event_type == "status_changed" %}
+                  Status changed
+                {% else %}
+                  {{ activity.event_type }}
+                {% endif %}
+              </span>
+              <time class="timeline-time" datetime="{{ activity.created_at.isoformat() }}">
+                {{ activity.created_at | utc_dt }}
+              </time>
+            </div>
+            <p class="timeline-desc">{{ activity.description }}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    <section class="card" aria-labelledby="update-status-heading">
+      <h2 id="update-status-heading">Update follow-up status</h2>
+      <p class="muted-text">
+        Status changes persist in the database and appear in the activity timeline.
+        Saving the current status again does not create a duplicate event.
+      </p>
+
+      <div id="status-feedback" class="alert" role="status" aria-live="polite" hidden></div>
+
+      <form
+        id="status-update-form"
+        data-lead-id="{{ lead.id }}"
+        data-current-status="{{ lead.status }}"
+        action="/api/leads/{{ lead.id }}/status"
+        method="post"
+      >
+        <div class="form-field">
+          <label for="lead-status-select">Status</label>
+          <select id="lead-status-select" name="status">
+            {% for st in all_statuses %}
+              <option value="{{ st }}"{% if lead.status == st %} selected{% endif %}>
+                {{ status_labels[st] }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <button id="status-save-btn" type="submit" class="btn btn-primary btn-block">
+          Save status
+        </button>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — {{ business_name }} | {{ app_name }} Demo{% endblock %}
+
+{% block content %}
+<div class="notice-banner notice-warning" role="alert">
+  <strong>Demo mode &mdash; no authentication; do not expose publicly.</strong>
+  All leads shown here are for the fictional demo business <strong>{{ business_name }}</strong>.
+</div>
+
+<section class="page-header">
+  <div>
+    <p class="eyebrow">{{ business_name }} &middot; Fictional Demo Data</p>
+    <h1>Lead Follow-Up Dashboard</h1>
+  </div>
+  <div class="page-header-actions">
+    <a href="/" class="btn btn-primary">+ New demo enquiry</a>
+  </div>
+</section>
+
+<section class="stats-grid" aria-label="Lead counts by status">
+  <a
+    href="/dashboard{% if search_query %}?q={{ search_query | urlencode }}{% endif %}"
+    class="stat-card{% if not selected_status %} is-selected{% endif %}"
+  >
+    <span class="stat-label">Total leads</span>
+    <span class="stat-value">{{ total_leads }}</span>
+  </a>
+
+  {% for st in all_statuses %}
+  <a
+    href="/dashboard?status={{ st | urlencode }}{% if search_query %}&amp;q={{ search_query | urlencode }}{% endif %}"
+    class="stat-card{% if selected_status == st %} is-selected{% endif %}"
+  >
+    <span class="stat-label">{{ status_labels[st] }}</span>
+    <span class="stat-value">{{ status_counts.get(st, 0) }}</span>
+  </a>
+  {% endfor %}
+</section>
+
+<section class="card table-card" aria-labelledby="recent-enquiries-heading">
+  <div class="table-toolbar">
+    <div>
+      <h2 id="recent-enquiries-heading">Recent enquiries</h2>
+      <p class="muted-text">
+        Showing {{ leads | length }} of {{ filtered_total }} matching lead{{ "" if filtered_total == 1 else "s" }}.
+      </p>
+    </div>
+
+    <form class="filter-form" action="/dashboard" method="get" role="search">
+      <div class="filter-field">
+        <label for="filter-q" class="sr-only">Search by name, email, or ZIP</label>
+        <input
+          id="filter-q"
+          name="q"
+          type="search"
+          maxlength="120"
+          value="{{ search_query }}"
+          placeholder="Search name, email, or ZIP"
+        >
+      </div>
+
+      <div class="filter-field">
+        <label for="filter-status" class="sr-only">Filter by status</label>
+        <select id="filter-status" name="status">
+          <option value="">All statuses</option>
+          {% for st in all_statuses %}
+            <option value="{{ st }}"{% if selected_status == st %} selected{% endif %}>
+              {{ status_labels[st] }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-secondary">Apply</button>
+      {% if search_query or selected_status %}
+        <a href="/dashboard" class="btn btn-ghost">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if invalid_status_filter %}
+    <div class="alert alert-error inline-alert" role="alert">
+      Ignored unrecognized status filter <code>{{ invalid_status_filter }}</code>. Showing all statuses instead.
+    </div>
+  {% endif %}
+
+  {% if leads %}
+    <div class="table-responsive">
+      <table class="leads-table">
+        <thead>
+          <tr>
+            <th scope="col">Customer</th>
+            <th scope="col">Service</th>
+            <th scope="col">ZIP</th>
+            <th scope="col">Received (UTC)</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lead in leads %}
+          <tr>
+            <td data-label="Customer">
+              <div class="customer-name">{{ lead.full_name }}</div>
+              <div class="customer-email">{{ lead.email }}</div>
+            </td>
+            <td data-label="Service">{{ lead.service_type }}</td>
+            <td data-label="ZIP"><span class="mono">{{ lead.zip_code }}</span></td>
+            <td data-label="Received (UTC)" class="nowrap">{{ lead.created_at | utc_dt }}</td>
+            <td data-label="Status">
+              <span class="status-badge status-{{ lead.status }}">
+                {{ status_labels.get(lead.status, lead.status) }}
+              </span>
+            </td>
+            <td data-label="Details" class="cell-action">
+              <a href="/dashboard/leads/{{ lead.id }}" class="text-link">View details &rarr;</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if has_prev or has_next %}
+      <nav class="pagination" aria-label="Dashboard pagination">
+        {% if has_prev %}
+          <a
+            href="/dashboard?offset={{ prev_offset }}&amp;limit={{ limit }}{% if selected_status %}&amp;status={{ selected_status | urlencode }}{% endif %}{% if search_query %}&amp;q={{ search_query | urlencode }}{% endif %}"
+            class="btn btn-secondary"
+          >&larr; Previous</a>
+        {% else %}
+          <span class="btn btn-secondary is-disabled" aria-disabled="true">&larr; Previous</span>
+        {% endif %}
+
+        <span class="pagination-info">
+          Showing {{ offset + 1 }}&ndash;{{ offset + (leads | length) }} of {{ filtered_total }}
+        </span>
+
+        {% if has_next %}
+          <a
+            href="/dashboard?offset={{ next_offset }}&amp;limit={{ limit }}{% if selected_status %}&amp;status={{ selected_status | urlencode }}{% endif %}{% if search_query %}&amp;q={{ search_query | urlencode }}{% endif %}"
+            class="btn btn-secondary"
+          >Next &rarr;</a>
+        {% else %}
+          <span class="btn btn-secondary is-disabled" aria-disabled="true">Next &rarr;</span>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      {% if search_query or selected_status %}
+        <h3>No matching enquiries</h3>
+        <p>No leads matched your current search or status filter.</p>
+        <a href="/dashboard" class="btn btn-secondary">Clear filters</a>
+      {% else %}
+        <h3>No enquiries yet</h3>
+        <p>Submit a sample enquiry using the public form to see it appear in this dashboard.</p>
+        <a href="/" class="btn btn-primary">Go to enquiry form</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
